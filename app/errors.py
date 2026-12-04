@@ -3,7 +3,10 @@
 import math
 import time
 
+from urllib.parse import urlsplit
+
 from flask import flash, redirect, render_template, request
+from flask_wtf.csrf import CSRFError
 from werkzeug.exceptions import TooManyRequests
 
 from app.services.state_machine import StateTransitionError
@@ -56,7 +59,8 @@ def _render_error(status, **context):
     Bodies are static text or a validator message written by this app. Exception
     text, tracebacks, paths, session IDs and tokens are never passed in.
     """
-    template = f"errors/{status}_fragment.html" if _is_fetch() else f"errors/{status}.html"
+    base = context.pop("template_base", None) or str(status)
+    template = f"errors/{base}_fragment.html" if _is_fetch() else f"errors/{base}.html"
     return render_template(template, **context), status, {"Content-Type": "text/html; charset=utf-8"}
 
 
@@ -100,7 +104,49 @@ def handle_validation(error):
     return _render_error(422, message=error.message)
 
 
+_PRESERVE_FIELDS = (
+    "message", "free_text", "description", "note", "new_wish_text",
+    "question", "feedback", "modification_request", "goal",
+)
+
+
+def _preserved_text():
+    """Return (field, text) for the one free-text field of a failed POST, if any."""
+    if request.method != "POST":
+        return None, ""
+    for name in _PRESERVE_FIELDS:
+        value = request.form.get(name)
+        if value and value.strip():
+            return name, value[:5000]
+    return None, ""
+
+
+def _reload_path():
+    """Same-origin page to reload: /wish for /wish/turn, else the Referer path, else /."""
+    if request.path == "/wish/turn":
+        return "/wish"
+    referrer = request.referrer
+    if referrer:
+        parts = urlsplit(referrer)
+        if parts.netloc == request.host and parts.path.startswith("/") and not parts.path.startswith("//"):
+            return parts.path
+    return "/"
+
+
+def handle_csrf(error):
+    """400: expired or mismatched CSRF token. Never echoes error text or tokens."""
+    field, text = _preserved_text()
+    return _render_error(
+        400,
+        template_base="csrf",
+        preserved_text=text,
+        reload_path=_reload_path(),
+        is_dialogue_turn=request.path == "/wish/turn",
+    )
+
+
 def register_error_handlers(flask_app):
+    flask_app.register_error_handler(CSRFError, handle_csrf)
     flask_app.register_error_handler(429, handle_429)
     flask_app.register_error_handler(TooManyRequests, handle_429)
     flask_app.register_error_handler(404, handle_404)

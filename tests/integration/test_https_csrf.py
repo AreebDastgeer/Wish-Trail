@@ -53,6 +53,92 @@ def test_https_post_without_referer_is_rejected(app):
     assert resp.status_code == 400
 
 
+def test_csrf_time_limit_disabled_in_configs():
+    assert DevelopmentConfig().WTF_CSRF_TIME_LIMIT is None
+    assert ProductionConfig().WTF_CSRF_TIME_LIMIT is None
+
+
+def test_old_token_still_accepted(app, monkeypatch):
+    import itsdangerous.timed as timed
+    import time as real_time
+
+    client = app.test_client()
+    token = _token(client)
+
+    class _LaterTime:
+        @staticmethod
+        def time():
+            return real_time.time() + 7200
+
+    monkeypatch.setattr(timed, "time", _LaterTime)
+    resp = client.post(
+        "/invitation",
+        base_url=ORIGIN,
+        data={"alias": "wanderer", "csrf_token": token},
+        headers={"Referer": ORIGIN + "/"},
+    )
+    assert resp.status_code == 200
+
+
+def _assert_friendly(resp, token=None):
+    body = resp.get_data(as_text=True)
+    assert resp.status_code == 400
+    assert "Refresh the page and try again" in body
+    assert "Bad Request" not in body
+    assert "Traceback" not in body
+    assert "CSRF" not in body
+    if token:
+        assert token not in body
+    assert resp.headers["X-Content-Type-Options"] == "nosniff"
+
+
+def test_invalid_token_gets_friendly_page(app):
+    client = app.test_client()
+    _token(client)
+    resp = client.post(
+        "/invitation",
+        base_url=ORIGIN,
+        data={"alias": "x", "csrf_token": "bogus-submitted-token"},
+        headers={"Referer": ORIGIN + "/"},
+    )
+    # The submitted token is never echoed. (base.html's meta tag carries the
+    # session's own current token, as on every page; that is not a leak.)
+    _assert_friendly(resp, "bogus-submitted-token")
+    body = resp.get_data(as_text=True)
+    assert "<html" in body
+    assert 'name="csrf_token"' not in body
+
+
+def test_missing_token_gets_friendly_page(app):
+    resp = app.test_client().post("/invitation", data={"alias": "x"})
+    _assert_friendly(resp)
+
+
+def test_wish_turn_preserves_escaped_text(app):
+    client = app.test_client()
+    resp = client.post("/wish/turn", data={"message": "<b>my words</b>", "csrf_token": "bad"})
+    body = resp.get_data(as_text=True)
+    _assert_friendly(resp)
+    assert "&lt;b&gt;my words&lt;/b&gt;" in body
+    assert "<b>" not in body
+    assert 'href="/wish"' in body
+
+
+def test_wish_turn_fetch_gets_fragment(app):
+    client = app.test_client()
+    resp = client.post(
+        "/wish/turn",
+        data={"message": "<b>my words</b>", "csrf_token": "bad"},
+        headers={"X-Requested-With": "fetch"},
+    )
+    body = resp.get_data(as_text=True)
+    _assert_friendly(resp)
+    assert "<html" not in body
+    assert 'id="dialogue-status" data-replace' in body
+    assert 'id="dialogue-retry" data-replace' in body
+    assert "&lt;b&gt;" in body and "<b>" not in body
+
+
 def test_referrer_policy_is_same_origin(app):
     resp = app.test_client().get("/", base_url=ORIGIN)
     assert resp.headers["Referrer-Policy"] == "same-origin"

@@ -45,6 +45,11 @@ def _normalise_db_url(url):
 class _BaseConfig:
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     DEBUG = False
+    # Remove Flask-WTF's 1 hour token age limit so a page left open does not
+    # fail on submit. The token is still bound to the raw CSRF value stored in
+    # the signed session cookie, so cross-site requests still fail; only the
+    # age check is dropped. CSRF protection and strict Referer checks stay on.
+    WTF_CSRF_TIME_LIMIT = None
 
     def __init__(self):
         self.GEMINI_API_KEY = _env("GEMINI_API_KEY")

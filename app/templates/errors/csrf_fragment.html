@@ -1,0 +1,20 @@
+{% if is_dialogue_turn %}
+<div id="dialogue-status" data-replace>
+  <p role="alert" class="dialogue-error">This page has been open too long or your session changed. Refresh the page and try again.</p>
+</div>
+<div id="dialogue-retry" data-replace>
+{% if preserved_text %}
+  <label for="csrf-saved-text">Your words, kept so you can copy them</label>
+  <textarea id="csrf-saved-text" rows="6">{{ preserved_text }}</textarea>
+{% endif %}
+  <p><a href="{{ reload_path }}">Reload the page</a></p>
+</div>
+{% else %}
+<div class="error-notice" role="alert">
+  <p>This page has been open too long or your session changed. Refresh the page and try again.</p>
+{% if preserved_text %}
+  <textarea rows="6" aria-label="Your words, kept so you can copy them">{{ preserved_text }}</textarea>
+{% endif %}
+  <p><a href="{{ reload_path }}">Reload the page</a></p>
+</div>
+{% endif %}

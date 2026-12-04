@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}The path has gone quiet - WISH TRAIL{% endblock %}
+{% block content %}
+<section class="error-page">
+  <h1>The path has gone quiet</h1>
+  <p role="alert">This page has been open too long or your session changed. Refresh the page and try again.</p>
+{% if preserved_text %}
+  <p>Your words are kept here so you can copy them:</p>
+  <textarea rows="6" aria-label="Your words">{{ preserved_text }}</textarea>
+{% endif %}
+  <p><a href="{{ reload_path }}">Reload the page</a></p>
+</section>
+{% endblock %}
