@@ -6,8 +6,9 @@ SQLAlchemy==2.1.8
 Flask-Migrate==4.1.0
 # Explicit pin: imported directly for `db`; already required by Flask-Migrate
 Flask-SQLAlchemy==3.1.1
-# PostgreSQL driver (Neon); keeps the plain postgresql:// URL working
-psycopg2-binary==2.9.13
+# PostgreSQL driver (Neon): psycopg 3, the driver SQLAlchemy 2.1 selects for a
+# plain postgresql:// URL
+psycopg[binary]==3.3.9
 
 # Rate limiting and input sanitisation
 Flask-Limiter==4.1.1

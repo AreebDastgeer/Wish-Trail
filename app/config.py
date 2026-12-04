@@ -35,6 +35,13 @@ def _env_positive_int(name, default):
     return value
 
 
+def _normalise_db_url(url):
+    """Rewrite the legacy postgres:// scheme to postgresql://."""
+    if url and url.startswith("postgres://"):
+        return "postgresql://" + url[len("postgres://"):]
+    return url
+
+
 class _BaseConfig:
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     DEBUG = False
@@ -54,7 +61,7 @@ class DevelopmentConfig(_BaseConfig):
         # A random key per process is fine locally; sessions reset on restart.
         self.SECRET_KEY = _env("FLASK_SECRET_KEY") or secrets.token_hex(32)
         self.SQLALCHEMY_DATABASE_URI = (
-            _env("DATABASE_URL") or f"sqlite:///{(_REPO_ROOT / 'app.db').as_posix()}"
+            _normalise_db_url(_env("DATABASE_URL")) or f"sqlite:///{(_REPO_ROOT / 'app.db').as_posix()}"
         )
 
 
@@ -64,10 +71,7 @@ class ProductionConfig(_BaseConfig):
     def __init__(self):
         super().__init__()
         self.SECRET_KEY = _env("FLASK_SECRET_KEY")
-        url = _env("DATABASE_URL")
-        if url and url.startswith("postgres://"):
-            url = "postgresql://" + url[len("postgres://"):]
-        self.SQLALCHEMY_DATABASE_URI = url
+        self.SQLALCHEMY_DATABASE_URI = _normalise_db_url(_env("DATABASE_URL"))
 
     @classmethod
     def validate(cls):

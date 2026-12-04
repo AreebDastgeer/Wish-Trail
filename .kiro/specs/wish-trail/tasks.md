@@ -416,13 +416,13 @@ Full end-to-end implementation of WISH TRAIL — a Python/Flask web application 
     - _Requirements: Req 9, Req 20_
 
 - [ ] 14. Phase 14 — Deployment and Public Judge Access
-  - [ ] 14.1 Create Procfile and deployment configuration
+  - [x] 14.1 Create Procfile and deployment configuration
     - Create `Procfile`: `web: gunicorn --workers 2 --bind 0.0.0.0:$PORT "app:create_app()"`
     - Create `render.yaml` or document equivalent Render dashboard settings in `README.md`: Python runtime, build command `pip install -r requirements.txt`, release command `flask db upgrade`, environment variables list (names only, no values)
     - Verify: `gunicorn --workers 1 --bind 0.0.0.0:5001 "app:create_app()"` starts and `GET /health` returns HTTP 200
     - _Requirements: Req 17, Req 20_
 
-  - [ ] 14.2 Configure Neon and verify production database
+  - [x] 14.2 Configure Neon and verify production database
     - Create Neon free-tier project (no credit card); copy the `postgresql://` connection string; set `DATABASE_URL` in local `.env` (not committed)
     - Run `FLASK_ENV=production flask db upgrade` against Neon; verify all tables created (`psql $DATABASE_URL -c "\dt"`)
     - Confirm application creates a session and journey on first request against Neon

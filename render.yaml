@@ -1,0 +1,29 @@
+# Render Blueprint for WISH TRAIL (free web service, no credit card).
+# Secret values are NOT stored here; set them in the Render dashboard.
+services:
+  - type: web
+    name: wish-trail
+    runtime: python
+    plan: free
+    # Render's free plan has no pre-deploy/release command, so migrations
+    # run at the end of the build (DATABASE_URL is available at build time).
+    buildCommand: pip install -r requirements.txt && flask db upgrade
+    startCommand: gunicorn --workers 2 --bind 0.0.0.0:$PORT "app:create_app()"
+    healthCheckPath: /health
+    envVars:
+      - key: FLASK_APP
+        value: app
+      - key: FLASK_ENV
+        value: production
+      - key: FLASK_SECRET_KEY
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        sync: false
+      - key: AI_CALLS_PER_SESSION_MAX
+        sync: false
+      - key: AI_CALLS_PER_HOUR_MAX
+        sync: false

@@ -289,6 +289,16 @@
         "executionId": "1ffea85e-cba6-45d8-a93c-a7abc1b3c40e",
         "chatSessionId": "sess_0df82eb7-6b5f-4c37-b617-3b1c1939a388",
         "timestamp": 1796313588326
+      },
+      {
+        "executionId": "3386b3b0-2e73-40f0-9c0a-690e72d45c2b",
+        "chatSessionId": "sess_0df82eb7-6b5f-4c37-b617-3b1c1939a388",
+        "timestamp": 1796355693560
+      },
+      {
+        "executionId": "3386b3b0-2e73-40f0-9c0a-690e72d45c2b",
+        "chatSessionId": "sess_0df82eb7-6b5f-4c37-b617-3b1c1939a388",
+        "timestamp": 1796356566679
       }
     ],
     "5. Phase 5 — Journey Lifecycle and State Machine": [
@@ -696,6 +706,30 @@
         "executionId": "8e829648-439e-4f9e-9847-0265fb0ce55c",
         "chatSessionId": "sess_0df82eb7-6b5f-4c37-b617-3b1c1939a388",
         "timestamp": 1796327036179
+      }
+    ],
+    "14.1 Create Procfile and deployment configuration": [
+      {
+        "executionId": "ed46cfe8-4659-4e6d-bee8-4e521dd7bd74",
+        "chatSessionId": "sess_0df82eb7-6b5f-4c37-b617-3b1c1939a388",
+        "timestamp": 1796351779970
+      },
+      {
+        "executionId": "ed46cfe8-4659-4e6d-bee8-4e521dd7bd74",
+        "chatSessionId": "sess_0df82eb7-6b5f-4c37-b617-3b1c1939a388",
+        "timestamp": 1796354347116
+      }
+    ],
+    "14.2 Configure Neon and verify production database": [
+      {
+        "executionId": "bd928113-81a4-401e-b12b-9c494af3bf7f",
+        "chatSessionId": "sess_0df82eb7-6b5f-4c37-b617-3b1c1939a388",
+        "timestamp": 1796358158097
+      },
+      {
+        "executionId": "bd928113-81a4-401e-b12b-9c494af3bf7f",
+        "chatSessionId": "sess_0df82eb7-6b5f-4c37-b617-3b1c1939a388",
+        "timestamp": 1796358720563
       }
     ]
   }

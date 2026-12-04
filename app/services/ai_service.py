@@ -8,6 +8,7 @@ from pathlib import Path
 from flask import current_app
 from jinja2 import Environment, FileSystemLoader
 
+from app.config import DEFAULT_GEMINI_MODEL
 from app.services.ai_quota import QuotaGuard
 
 PROMPT_DIR = Path(__file__).resolve().parent.parent / "prompts"
@@ -62,26 +63,46 @@ def _retry_after_from(exc):
 
 
 def _call_provider(prompt, model, api_key, timeout):
-    """Single Gemini request; returns the response text. Raises ProviderError."""
-    try:
-        import google.generativeai as genai
+    """Single Gemini request (google-genai SDK); returns the response text.
 
-        genai.configure(api_key=api_key)
-        model_obj = genai.GenerativeModel(
-            model, generation_config={"response_mime_type": "application/json"}
+    `timeout` is in seconds; the SDK's HttpOptions.timeout is in milliseconds.
+    Raises ProviderError for any SDK/network failure or an empty response.
+    """
+    try:
+        from google import genai
+        from google.genai import types
+
+        client = genai.Client(api_key=api_key)
+        response = client.models.generate_content(
+            model=model,
+            contents=prompt,
+            config=types.GenerateContentConfig(
+                response_mime_type="application/json",
+                http_options=types.HttpOptions(timeout=int(timeout * 1000)),
+            ),
         )
-        response = model_obj.generate_content(prompt, request_options={"timeout": timeout})
-        return response.text
+        text = response.text
     except ProviderError:
         raise
     except Exception as exc:  # SDK/network exceptions vary; map to ProviderError
         status = getattr(exc, "code", None)
-        if not isinstance(status, int):
+        if isinstance(status, bool) or not isinstance(status, int):
             status = getattr(exc, "status_code", None)
-        if not isinstance(status, int):
+        if isinstance(status, bool) or not isinstance(status, int):
             status = None
-        raise ProviderError(status, _retry_after_from(exc), str(exc)) from exc
+        detail = getattr(exc, "message", None) or type(exc).__name__
+        message = _scrub(f"{type(exc).__name__}: {detail}", api_key)
+        raise ProviderError(status, _retry_after_from(exc), message) from None
+    if not text or not text.strip():
+        raise ProviderError(None, None, "empty response from provider")
+    return text
 
+
+def _scrub(message, api_key):
+    message = str(message)
+    if api_key:
+        message = message.replace(api_key, "[redacted]")
+    return message
 
 class AIService:
     @staticmethod
@@ -92,7 +113,7 @@ class AIService:
         """
         QuotaGuard.check_and_record(session_id)
         prompt = render_prompt(prompt_name, context_dict)
-        model = current_app.config.get("GEMINI_MODEL") or "gemini-3.8-flash"
+        model = current_app.config.get("GEMINI_MODEL") or DEFAULT_GEMINI_MODEL
         api_key = current_app.config.get("GEMINI_API_KEY")
 
         for attempt in range(MAX_ATTEMPTS):
