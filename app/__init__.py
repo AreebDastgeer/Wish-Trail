@@ -36,7 +36,20 @@ def _resolve_config(config):
 
 def create_app(config=None):
     flask_app = Flask(__name__)
-    flask_app.config.from_object(_resolve_config(config))
+    resolved = _resolve_config(config)
+    flask_app.config.from_object(resolved)
+
+    if isinstance(resolved, ProductionConfig):
+        # Render terminates TLS and forwards requests through one proxy hop.
+        # gunicorn does not copy X-Forwarded-For into REMOTE_ADDR, so without
+        # this Flask-Limiter would key every user on the proxy's IP. x_proto and
+        # x_host make request.scheme/host reflect the public URL, which
+        # Flask-WTF's strict HTTPS Referer check compares against.
+        from werkzeug.middleware.proxy_fix import ProxyFix
+
+        flask_app.wsgi_app = ProxyFix(
+            flask_app.wsgi_app, x_for=1, x_proto=1, x_host=1
+        )
 
     db.init_app(flask_app)
     migrate.init_app(flask_app, db)
@@ -81,7 +94,10 @@ def create_app(config=None):
         )
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["X-Frame-Options"] = "DENY"
-        response.headers["Referrer-Policy"] = "no-referrer"
+        # "same-origin", not "no-referrer": Flask-WTF's CSRFProtect (strict SSL
+        # mode, left on) requires a same-origin Referer on HTTPS POSTs. This
+        # sends the Referer only to our own origin and never to other sites.
+        response.headers["Referrer-Policy"] = "same-origin"
         return response
 
     return flask_app

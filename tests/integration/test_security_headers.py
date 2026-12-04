@@ -14,7 +14,7 @@ EXPECTED = {
     "Content-Security-Policy": CSP,
     "X-Content-Type-Options": "nosniff",
     "X-Frame-Options": "DENY",
-    "Referrer-Policy": "no-referrer",
+    "Referrer-Policy": "same-origin",
 }
 APP_DIR = Path(__file__).resolve().parents[2] / "app"
 
