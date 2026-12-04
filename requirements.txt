@@ -1,0 +1,21 @@
+# Web framework and database
+Flask==3.1.3
+# CSRF protection (CSRFProtect, csrf_token())
+Flask-WTF==1.3.0
+SQLAlchemy==2.1.8
+Flask-Migrate==4.1.0
+# Explicit pin: imported directly for `db`; already required by Flask-Migrate
+Flask-SQLAlchemy==3.1.1
+# PostgreSQL driver (Neon); keeps the plain postgresql:// URL working
+psycopg2-binary==2.9.13
+
+# Rate limiting and input sanitisation
+Flask-Limiter==4.1.1
+bleach==6.4.0
+
+# Gemini AI (google-genai SDK) and HTTP client
+google-genai==2.34.0
+httpx==0.28.1
+
+# Production server
+gunicorn==26.2.0

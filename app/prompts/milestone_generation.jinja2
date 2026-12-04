@@ -1,0 +1,33 @@
+You are helping a person turn a chosen path into a concrete plan.
+Generate 3 to 6 milestones in a sensible order. Use zero-based order_index values.
+depends_on lists the order_index values of milestones that must finish first
+(an empty list if none). Dependencies must not form a cycle.
+Do not include personally identifying information.
+
+Wish:
+Goal: {{ wish_summary.goal | default("", true) }}
+Motivation: {{ wish_summary.motivation | default("", true) }}
+Constraints: {{ wish_summary.constraints | default("", true) }}
+Resources: {{ wish_summary.resources | default("", true) }}
+
+Selected path:
+Title: {{ selected_path.title | default("", true) }}
+Description: {{ selected_path.description | default("", true) }}
+{% if selected_path.requirements_text %}Requirements: {{ selected_path.requirements_text }}
+{% endif %}{% if selected_path.challenges_text %}Challenges: {{ selected_path.challenges_text }}
+{% endif %}
+{% if revision_feedback %}
+Adjustment requested by the person: {{ revision_feedback }}
+{% endif %}
+
+Respond ONLY with JSON in this exact shape:
+{
+  "milestones": [
+    {
+      "title": "<short title>",
+      "description": "<what this milestone involves>",
+      "order_index": <integer>,
+      "depends_on": [<integers>]
+    }
+  ]
+}

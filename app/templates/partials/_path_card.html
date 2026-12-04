@@ -1,0 +1,38 @@
+<article class="path-card" id="path-{{ path.id }}">
+  <h3>{{ path.title }}</h3>
+  <p>{{ path.description }}</p>
+  <p class="path-requirements">Requirements: {{ path.requirements_text }}</p>
+  <p class="path-challenges">Challenges: {{ path.challenges_text }}</p>
+  <p class="path-meta">Time horizon: {{ path.time_horizon }}</p>
+
+  <form method="post" action="/paths/accept">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="path_id" value="{{ path.id }}">
+    <button type="submit">Choose this path</button>
+  </form>
+
+  <form method="post" action="/paths/reject" data-partial-target="#path-list">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="path_id" value="{{ path.id }}">
+    <label for="reason-{{ path.id }}">Why not? (optional)</label>
+    <input id="reason-{{ path.id }}" name="reason" maxlength="5000">
+    <button type="submit">Set aside</button>
+  </form>
+
+  <form method="post" action="/paths/variant" data-partial-target="#path-list" data-partial-mode="append">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="path_id" value="{{ path.id }}">
+    <label for="mod-{{ path.id }}">Change something about it</label>
+    <input id="mod-{{ path.id }}" name="modification_request" maxlength="5000" required>
+    <button type="submit">Suggest a variant</button>
+  </form>
+
+  <form method="post" action="/paths/question" data-partial-target="#answer-{{ path.id }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="path_id" value="{{ path.id }}">
+    <label for="q-{{ path.id }}">Ask about this path</label>
+    <input id="q-{{ path.id }}" name="question" maxlength="5000" required>
+    <button type="submit">Ask</button>
+  </form>
+  <div id="answer-{{ path.id }}" aria-live="polite"></div>
+</article>

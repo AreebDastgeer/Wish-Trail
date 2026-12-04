@@ -1,0 +1,23 @@
+You are helping a person find realistic routes toward a wish.
+Generate 2 or 3 genuinely distinct paths (different approaches, not variations of one idea).
+Each title must be at most 8 words. Do not include personally identifying information.
+
+Wish:
+Goal: {{ wish_summary.goal | default("", true) }}
+Motivation: {{ wish_summary.motivation | default("", true) }}
+Constraints: {{ wish_summary.constraints | default("", true) }}
+Resources: {{ wish_summary.resources | default("", true) }}
+{% if modification_request %}
+Adjustment requested by the person: {{ modification_request }}
+{% endif %}
+
+Respond ONLY with JSON in this exact shape:
+{
+  "paths": [
+    {
+      "title": "<at most 8 words>",
+      "description": "<what following this path looks like>",
+      "why_distinct": "<how this differs from the other paths>"
+    }
+  ]
+}

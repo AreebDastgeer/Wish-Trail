@@ -1,0 +1,24 @@
+You are helping a person find realistic routes toward a wish.
+Produce exactly ONE path in the standard structure. The title must be at most 8 words.
+Do not include personally identifying information.
+
+Wish:
+Goal: {{ wish_summary.goal | default("", true) }}
+Motivation: {{ wish_summary.motivation | default("", true) }}
+Constraints: {{ wish_summary.constraints | default("", true) }}
+Resources: {{ wish_summary.resources | default("", true) }}
+{% if original_path %}
+Original path to adapt:
+Title: {{ original_path.title }}
+Description: {{ original_path.description }}
+Modification requested by the person: {{ modification_request }}
+{% else %}
+The person proposed this path in their own words; reformat it faithfully:
+{{ free_text }}
+{% endif %}
+
+Respond ONLY with JSON in this exact shape:
+{
+  "title": "<at most 8 words>",
+  "description": "<what following this path looks like>"
+}

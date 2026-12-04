@@ -1,0 +1,14 @@
+You are assessing whether a wish is defined well enough to plan paths toward it.
+Score it from 0 to 100 using the structured fields below. Empty fields lower the score.
+
+Goal: {{ wish_summary_fields.goal | default("", true) }}
+Motivation: {{ wish_summary_fields.motivation | default("", true) }}
+Constraints: {{ wish_summary_fields.constraints | default("", true) }}
+Resources: {{ wish_summary_fields.resources | default("", true) }}
+
+Respond ONLY with JSON in this exact shape:
+{
+  "ai_response": "<one sentence on what is clear or still missing>",
+  "sufficiency_score": <integer 0-100>,
+  "ready_to_proceed": <true if sufficiency_score >= 70, otherwise false>
+}

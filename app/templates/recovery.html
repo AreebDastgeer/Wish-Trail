@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Return - WISH TRAIL{% endblock %}
+{% block head %}
+  <script src="{{ url_for('static', filename='js/recovery.js') }}" defer></script>
+{% endblock %}
+{% block content %}
+    <h1>Finding your trail&hellip;</h1>
+    <p id="recovery-message" role="status"></p>
+    <p><a href="/">Back to the beginning</a></p>
+{% endblock %}

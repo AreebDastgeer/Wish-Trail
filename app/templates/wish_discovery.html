@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Your wish - WISH TRAIL{% endblock %}
+{% block content %}
+    <h1>Speak your wish</h1>
+    {% if error %}<p role="alert">{{ error }}</p>{% endif %}
+    <section id="dialogue" aria-live="polite">
+      {% for entry in log %}
+        <p class="dialogue-{{ 'user' if entry.role == 'user' else 'ai' }}">{{ entry.content }}</p>
+      {% endfor %}
+    </section>
+    <div id="dialogue-turn" aria-live="polite"></div>
+    <div id="dialogue-status" data-replace></div>
+    <div id="dialogue-retry" data-replace></div>
+    <p id="turn-counter" data-replace>Turn {{ turn_count }} of {{ turn_budget }}</p>
+
+    <form method="post" action="/wish/turn" data-partial-target="#dialogue-turn" data-partial-mode="append" data-reset>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label for="message">Describe your wish</label>
+      <textarea id="message" name="message" maxlength="5000" required></textarea>
+      <button type="submit">Continue</button>
+    </form>
+
+    <form method="post" action="/wish/confirm">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <h2>Review your wish summary</h2>
+      <label for="goal">Goal</label>
+      <textarea id="goal" name="goal" maxlength="5000" required>{{ summary.goal if summary else '' }}</textarea>
+      <label for="motivation">Motivation</label>
+      <textarea id="motivation" name="motivation" maxlength="5000">{{ summary.motivation if summary else '' }}</textarea>
+      <label for="constraints">Constraints</label>
+      <textarea id="constraints" name="constraints" maxlength="5000">{{ summary.constraints if summary else '' }}</textarea>
+      <label for="resources">Resources</label>
+      <textarea id="resources" name="resources" maxlength="5000">{{ summary.resources if summary else '' }}</textarea>
+      <button type="submit">Confirm my wish</button>
+    </form>
+
+    <form method="post" action="/wish/skip">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit">I'm ready</button>
+    </form>
+{% endblock %}

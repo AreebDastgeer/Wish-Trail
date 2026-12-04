@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Welcome back - WISH TRAIL{% endblock %}
+{% block content %}
+    <h1>Welcome back</h1>
+    {% if has_active %}
+      <p><a href="/journey">Continue your journey</a></p>
+    {% else %}
+      <p><a href="/wish" class="start-new">Start a new journey</a></p>
+    {% endif %}
+    <section id="history">
+      <h2>Your past journeys</h2>
+      {% if history %}
+      <ul>
+        {% for j in history %}
+        <li>
+          <span class="status badge">{{ j.status.value|replace('_', ' ')|lower }}</span>
+          <span class="wish">{{ j.original_wish|truncate(80) if j.original_wish else 'A wish not yet spoken' }}</span>
+          <time>{{ j.created_at.strftime('%Y-%m-%d') }}</time>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+        <p>No journeys yet.</p>
+      {% endif %}
+    </section>
+{% endblock %}

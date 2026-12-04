@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}Your journey - WISH TRAIL{% endblock %}
+{% block content %}
+    <h1>Your journey</h1>
+    {% if error %}<p role="alert">{{ error }}</p>{% endif %}
+    {% if holding %}<p role="status" class="holding">{{ holding }}</p>{% endif %}
+    {% if notice %}<p role="status" class="notice">{{ notice }}</p>{% endif %}
+
+    <section id="reentry">
+      <h2>Where you left off</h2>
+      {% if reentry.last_completed_milestone %}
+        <p class="last-completed">Last completed: {{ reentry.last_completed_milestone.title }}</p>
+      {% else %}
+        <p>No milestones completed yet.</p>
+      {% endif %}
+      {% if reentry.unresolved_blocker %}
+        <p class="open-blocker">Still in the way: {{ reentry.unresolved_blocker.description }}</p>
+      {% endif %}
+    </section>
+
+    <section id="wish">
+      <h2>Your wish</h2>
+      <p>{{ journey.current_wish }}</p>
+      {% if diverged %}<p role="alert" class="divergence">{{ divergence_warning }}</p>{% endif %}
+      <form method="post" action="/journey/wish/revise">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <label for="new_wish_text">Revise your wish</label>
+        <textarea id="new_wish_text" name="new_wish_text" maxlength="5000" required></textarea>
+        <button type="submit">Revise wish</button>
+      </form>
+    </section>
+
+    {% if coaching %}
+    <section id="coaching" aria-live="polite">
+      <h2>A word on the blocker</h2>
+      <p>{{ coaching.response_text }}</p>
+      {% for p in coaching.proposals %}
+      <form method="post" action="/journey/blocker/confirm" class="proposal">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="proposal_id" value="{{ p.id }}">
+        <p>{{ p.change_type|replace('_', ' ')|lower }}</p>
+        <button type="submit">Apply this change</button>
+      </form>
+      {% endfor %}
+    </section>
+    {% endif %}
+
+    <section id="milestones">
+      <h2>Milestones</h2>
+      {% with milestones = journey.milestones %}{% include "partials/_milestone_list.html" %}{% endwith %}
+    </section>
+
+    <nav>
+      <a href="/journey/detail">Full plan and history</a>
+      <a href="/journey/history">All journeys</a>
+    </nav>
+    <form method="post" action="/journey/complete">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit">I have reached my wish</button>
+    </form>
+    <form method="post" action="/journey/archive">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit">Set this journey aside</button>
+    </form>
+{% endblock %}

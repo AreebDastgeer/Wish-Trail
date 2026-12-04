@@ -1,0 +1,39 @@
+<div class="milestone-review">
+{% if error %}
+  <p role="alert" class="milestone-error">{{ error }}</p>
+{% endif %}
+{% if holding %}
+  <p role="status" class="milestone-holding">{{ holding }}</p>
+{% endif %}
+{% if limit_reached %}
+  <p role="status" class="milestone-limit">{{ limit_message }}</p>
+{% endif %}
+{% if has_staged %}
+  <p class="revision-counter">Revisions used: {{ revisions_used }} of {{ revision_limit }}</p>
+  <ol class="milestone-list">
+  {% for m in milestones %}
+    <li class="milestone-item">
+      <strong>{{ m.title }}</strong>
+      <p>{{ m.description }}</p>
+    </li>
+  {% endfor %}
+  </ol>
+  <form method="post" action="/commitment/accept-milestones">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button type="submit">Commit to this plan</button>
+  </form>
+  {% if not limit_reached and revisions_used < revision_limit %}
+  <form method="post" action="/commitment/revise-milestones" data-partial-target="#milestone-review">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label for="feedback">What should change?</label>
+    <textarea id="feedback" name="feedback" maxlength="5000"></textarea>
+    <button type="submit">Revise the plan</button>
+  </form>
+  {% endif %}
+{% else %}
+  <form method="post" action="/commitment/generate-milestones" data-partial-target="#milestone-review">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button type="submit">Plan my milestones</button>
+  </form>
+{% endif %}
+</div>

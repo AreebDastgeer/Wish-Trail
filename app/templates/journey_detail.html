@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Journey detail - WISH TRAIL{% endblock %}
+{% block content %}
+    <h1>Your plan and history</h1>
+    <section id="wish-history">
+      <h2>Wish history</h2>
+      <p>Original: {{ journey.original_wish }}</p>
+      {% with revisions = journey.wish_revisions %}{% include "partials/_wish_history.html" %}{% endwith %}
+    </section>
+    <section id="plan">
+      <h2>Plan</h2>
+      <ol>
+        {% for m in journey.milestones %}
+        <li>{{ m.title }}{% if m.completed %} (done){% endif %}
+          {% for n in m.progress_notes %}<p class="note">{{ n.note_text }}</p>{% endfor %}
+          {% for b in m.blockers %}<p class="blocker">{{ b.description }}{% if b.resolved %} (resolved){% endif %}</p>{% endfor %}
+        </li>
+        {% endfor %}
+      </ol>
+    </section>
+    <section id="progress-log">
+      <h2>Progress log</h2>
+      <ul>
+        {% for e in log %}
+        <li>{{ e.entry_type|replace('_', ' ')|lower }} - {{ e.created_at.strftime('%Y-%m-%d %H:%M') }}</li>
+        {% endfor %}
+      </ul>
+    </section>
+    <p><a href="/journey">Back to your journey</a></p>
+{% endblock %}

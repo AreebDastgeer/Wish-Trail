@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}A moment of stillness - WISH TRAIL{% endblock %}
+{% block content %}
+<section class="error-page rate-limit">
+  <h1>The trail grows quiet</h1>
+  <p>You have been moving quickly, and the spirits need a moment to gather themselves.</p>
+  <p>Please wait about <strong>{{ retry_text }}</strong> and then try again. Nothing you have shared has been lost.</p>
+  <p><a href="/">Return to the beginning</a></p>
+</section>
+{% endblock %}

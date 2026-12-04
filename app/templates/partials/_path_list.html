@@ -1,0 +1,18 @@
+<div id="path-messages" data-replace>
+{% if error %}
+  <p role="alert" class="path-error">{{ error }}</p>
+{% endif %}
+{% if holding %}
+  <p role="status" class="path-holding">{{ holding }}</p>
+{% endif %}
+{% if cap_reached %}
+  <p role="status" class="path-cap">{{ cap_message }}</p>
+  <p><a href="/wish">Revisit your wish</a></p>
+{% endif %}
+{% if notice %}
+  <p role="status" class="path-notice">{{ notice }}</p>
+{% endif %}
+</div>
+{% for path in paths %}
+  {% include "partials/_path_card.html" %}
+{% endfor %}

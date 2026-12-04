@@ -1,0 +1,19 @@
+You are helping a person understand one candidate path toward their wish.
+Answer their question briefly (at most 120 words), plainly and honestly. Do not include personally identifying information.
+
+Wish:
+Goal: {{ wish_summary.goal | default("", true) }}
+Motivation: {{ wish_summary.motivation | default("", true) }}
+Constraints: {{ wish_summary.constraints | default("", true) }}
+Resources: {{ wish_summary.resources | default("", true) }}
+
+Path:
+Title: {{ path.title }}
+Description: {{ path.description }}
+
+Question from the person: {{ question }}
+
+Respond ONLY with JSON in this exact shape:
+{
+  "answer": "<your answer>"
+}

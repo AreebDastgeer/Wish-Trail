@@ -1,0 +1,9 @@
+<ol class="wish-history">
+  {% for r in revisions %}
+  <li>
+    <p>{{ r.wish_text }}</p>
+    {% if r.revision_reason %}<p class="reason">{{ r.revision_reason }}</p>{% endif %}
+    <time>{{ r.created_at.strftime('%Y-%m-%d %H:%M') }}</time>
+  </li>
+  {% endfor %}
+</ol>

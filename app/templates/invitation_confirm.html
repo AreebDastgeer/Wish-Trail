@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Your invitation - WISH TRAIL{% endblock %}
+{% block head %}
+  <script src="{{ url_for('static', filename='js/invitation.js') }}" defer></script>
+{% endblock %}
+{% block content %}
+    <h1>Your trail begins</h1>
+    <p>Keep this link safe. It is the only way back to your journey.</p>
+    <input type="text" id="recovery-link" readonly value="{{ recovery_url }}">
+    <button type="button" id="copy-recovery-link">Copy link</button>
+    <p id="copy-status" role="status"></p>
+    <p><strong>Warning:</strong> anyone with this link can open your journey, and it cannot be shown again or recovered if lost.</p>
+    <p><a href="/wish" role="button">Begin my journey</a></p>
+{% endblock %}

@@ -1,0 +1,123 @@
+"""AIService: all outbound Gemini calls. Never writes application data tables."""
+
+import json
+import re
+import time
+from pathlib import Path
+
+from flask import current_app
+from jinja2 import Environment, FileSystemLoader
+
+from app.services.ai_quota import QuotaGuard
+
+PROMPT_DIR = Path(__file__).resolve().parent.parent / "prompts"
+REQUEST_TIMEOUT_SECONDS = 20
+MAX_ATTEMPTS = 3
+BACKOFF_SECONDS = (1, 2)
+RETRYABLE_STATUSES = {429, 503}
+_PROMPT_NAME_RE = re.compile(r"^[a-z_]+$")
+
+_env = Environment(loader=FileSystemLoader(str(PROMPT_DIR)), autoescape=False)
+
+
+class AIUnavailableError(Exception):
+    """Raised when the provider failed on every attempt."""
+
+    def __init__(self, message="The spirits are quiet right now. Please try again in a moment."):
+        super().__init__(message)
+        self.message = message
+
+
+class ProviderError(Exception):
+    """Provider failure. status is an HTTP-like code, or None for timeouts/connection errors."""
+
+    def __init__(self, status=None, retry_after=None, message=""):
+        super().__init__(message or f"provider error {status}")
+        self.status = status
+        self.retry_after = retry_after
+
+
+def render_prompt(prompt_name, context):
+    if not _PROMPT_NAME_RE.match(prompt_name or ""):
+        raise ValueError("invalid prompt name")
+    return _env.get_template(f"{prompt_name}.jinja2").render(**(context or {}))
+
+
+def _retry_after_from(exc):
+    headers = getattr(exc, "headers", None) or getattr(
+        getattr(exc, "response", None), "headers", None
+    )
+    if headers:
+        for key in ("Retry-After", "retry-after"):
+            try:
+                value = headers.get(key)
+            except AttributeError:
+                value = None
+            if value is not None:
+                try:
+                    return float(value)
+                except (TypeError, ValueError):
+                    return None
+    return None
+
+
+def _call_provider(prompt, model, api_key, timeout):
+    """Single Gemini request; returns the response text. Raises ProviderError."""
+    try:
+        import google.generativeai as genai
+
+        genai.configure(api_key=api_key)
+        model_obj = genai.GenerativeModel(
+            model, generation_config={"response_mime_type": "application/json"}
+        )
+        response = model_obj.generate_content(prompt, request_options={"timeout": timeout})
+        return response.text
+    except ProviderError:
+        raise
+    except Exception as exc:  # SDK/network exceptions vary; map to ProviderError
+        status = getattr(exc, "code", None)
+        if not isinstance(status, int):
+            status = getattr(exc, "status_code", None)
+        if not isinstance(status, int):
+            status = None
+        raise ProviderError(status, _retry_after_from(exc), str(exc)) from exc
+
+
+class AIService:
+    @staticmethod
+    def call(prompt_name, context_dict, schema_validator, session_id):
+        """Quota-check once, then call the provider with up to 3 attempts.
+
+        Returns the validated dict. Raises QuotaExhaustedError or AIUnavailableError.
+        """
+        QuotaGuard.check_and_record(session_id)
+        prompt = render_prompt(prompt_name, context_dict)
+        model = current_app.config.get("GEMINI_MODEL") or "gemini-3.8-flash"
+        api_key = current_app.config.get("GEMINI_API_KEY")
+
+        for attempt in range(MAX_ATTEMPTS):
+            if attempt > 0:
+                QuotaGuard.record_attempt(session_id)
+            delay = None
+            try:
+                text = _call_provider(prompt, model, api_key, REQUEST_TIMEOUT_SECONDS)
+                data = json.loads(text)
+                if schema_validator is not None:
+                    schema_validator(data)
+                return data
+            except ProviderError as exc:
+                if exc.status in (400, 403) or (
+                    exc.status is not None and exc.status not in RETRYABLE_STATUSES
+                    and exc.status < 500 and exc.status != 408
+                ):
+                    break
+                delay = exc.retry_after if exc.status == 429 else None
+            except (ValueError, TypeError):
+                # JSON parse failure or schema violation: retryable.
+                pass
+            except Exception as exc:
+                if type(exc).__name__ != "AIResponseInvalidError":
+                    raise
+            if attempt < MAX_ATTEMPTS - 1:
+                time.sleep(delay if delay is not None else BACKOFF_SECONDS[attempt])
+        raise AIUnavailableError()

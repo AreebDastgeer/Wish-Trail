@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Your paths - WISH TRAIL{% endblock %}
+{% block content %}
+    <h1>Possible paths</h1>
+
+    <section id="path-list" aria-live="polite">
+      {% include "partials/_path_list.html" %}
+    </section>
+
+    <form method="post" action="/paths/generate" data-partial-target="#path-list" data-partial-mode="append">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit">{{ 'Show me more paths' if paths else 'Show me paths' }}</button>
+    </form>
+
+    <form method="post" action="/paths/propose" data-partial-target="#path-list" data-partial-mode="append" data-reset>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <h2>Propose your own path</h2>
+      <label for="free_text">Describe it in your own words</label>
+      <textarea id="free_text" name="free_text" maxlength="5000" required></textarea>
+      <button type="submit">Add my path</button>
+    </form>
+{% endblock %}

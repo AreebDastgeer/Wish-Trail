@@ -1,0 +1,34 @@
+<ol class="milestone-list">
+{% for m in milestones %}
+  <li class="milestone{% if m.completed %} completed{% endif %}">
+    <span class="milestone-status" aria-label="{{ 'Completed' if m.completed else 'Not yet completed' }}">{{ '&#10003;'|safe if m.completed else '&#9675;'|safe }}</span>
+    <strong>{{ m.title }}</strong> <span>{{ m.rough_duration }}</span>
+    <p>{{ m.description }}</p>
+    {% for n in m.progress_notes %}<p class="note">{{ n.note_text }}</p>{% endfor %}
+    {% for b in m.blockers if not b.resolved %}
+      <p class="blocker">Blocker: {{ b.description }}</p>
+      <form method="post" action="/journey/blocker/resolve">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="blocker_id" value="{{ b.id }}">
+        <button type="submit">Mark resolved</button>
+      </form>
+    {% endfor %}
+    {% if not m.completed %}
+    <form method="post" action="/journey/milestone/update">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="milestone_id" value="{{ m.id }}">
+      <label for="note-{{ m.id }}">What did you complete?</label>
+      <textarea id="note-{{ m.id }}" name="note" maxlength="1000" required></textarea>
+      <button type="submit">Mark complete</button>
+    </form>
+    <form method="post" action="/journey/blocker/report">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="milestone_id" value="{{ m.id }}">
+      <label for="blocker-{{ m.id }}">Something in the way?</label>
+      <textarea id="blocker-{{ m.id }}" name="description" maxlength="1000" required></textarea>
+      <button type="submit">Report a blocker</button>
+    </form>
+    {% endif %}
+  </li>
+{% endfor %}
+</ol>

@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}WISH TRAIL{% endblock %}
+{% block head %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/ouija.css') }}">
+{% endblock %}
+{% block content %}
+    <h1>WISH TRAIL</h1>
+    <p>Begin with a wish. Find the trail that leads to it.</p>
+    {% if error %}<p role="alert">{{ error }}</p>{% endif %}
+    <form method="post" action="/invitation" id="invitation-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <p id="alias-label" hidden>Choose your name for this journey</p>
+      <div id="ouija-board" role="group" aria-labelledby="alias-label"></div>
+      <div id="alias-fallback">
+        <label for="alias">What shall we call you?</label>
+        <input type="text" id="alias" name="alias" maxlength="64" required>
+        <button type="submit">Begin</button>
+      </div>
+    </form>
+    <p><a href="/return">Return to an existing journey</a></p>
+{% endblock %}
+{% block scripts %}
+  <script src="{{ url_for('static', filename='js/ouija.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='js/invitation-board.js') }}" defer></script>
+{% endblock %}

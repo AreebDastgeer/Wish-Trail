@@ -1,0 +1,97 @@
+/* Ouija board. Class names match app/static/js/ouija.js. Relies on variables in main.css. */
+.ouija-grid {
+  --ouija-columns: 7; /* overridden inline by ouija.js */
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+  width: 100%;
+  max-width: 28rem;
+  margin: 0 auto var(--spacing-md);
+  padding: var(--spacing-sm);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--border-radius);
+}
+
+.ouija-row {
+  display: grid;
+  grid-template-columns: repeat(var(--ouija-columns), minmax(0, 1fr));
+  gap: var(--spacing-xs);
+}
+
+.ouija-cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 44px;
+  aspect-ratio: 1 / 1;
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+  border: 1px solid var(--color-border);
+  border-radius: var(--border-radius);
+  font-family: var(--font-serif);
+  font-size: 1.1rem;
+  line-height: 1;
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  transition: background-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.ouija-cell:hover {
+  border-color: var(--color-accent);
+  color: var(--color-accent-strong);
+  box-shadow: 0 0 8px rgba(217, 164, 65, 0.45);
+}
+
+.ouija-cell:focus { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+.ouija-cell:focus:not(:focus-visible) { outline: none; }
+.ouija-cell:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; position: relative; z-index: 1; }
+
+.ouija-cell.ouija-selected {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  border-color: var(--color-accent-strong);
+  box-shadow: 0 0 14px rgba(240, 192, 95, 0.7);
+}
+
+/* Reduced motion: no transitions or glow animation */
+.ouija-reduced-motion .ouija-cell { transition: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ouija-cell { transition: none; }
+}
+
+/* Assembled alias display */
+.ouija-display {
+  min-height: 3rem;
+  max-width: 28rem;
+  margin: 0 auto var(--spacing-md);
+  padding: var(--spacing-sm) var(--spacing-md);
+  background: var(--color-bg);
+  color: var(--color-accent-strong);
+  border: 1px solid var(--color-border);
+  border-radius: var(--border-radius);
+  font-family: var(--font-mono);
+  font-size: 1.25rem;
+  letter-spacing: 0.15em;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* Confirm button */
+.ouija-confirm {
+  display: block;
+  width: 100%;
+  max-width: 28rem;
+  margin: 0 auto;
+}
+
+/* Narrow screens (375px and below): tighten spacing so 7 columns always fit */
+@media (max-width: 400px) {
+  .ouija-grid { padding: var(--spacing-xs); gap: 3px; }
+  .ouija-row { gap: 3px; }
+  .ouija-cell { font-size: 1rem; border-radius: 6px; }
+}

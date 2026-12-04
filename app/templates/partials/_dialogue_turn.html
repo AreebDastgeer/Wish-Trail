@@ -1,0 +1,32 @@
+{% if user_message or ai_response %}
+<div class="dialogue-turn">
+{% if user_message %}
+  <p class="dialogue-user">{{ user_message }}</p>
+{% endif %}
+{% if ai_response %}
+  <p class="dialogue-ai">{{ ai_response }}</p>
+  <p class="dialogue-meta">Clarity: {{ sufficiency_score }}/100{% if ready_to_proceed %} &middot; ready to proceed{% endif %}</p>
+{% endif %}
+</div>
+{% endif %}
+<div id="dialogue-status" data-replace>
+{% if error %}
+  <p role="alert" class="dialogue-error">{{ error }}</p>
+{% endif %}
+{% if holding %}
+  <p role="status" class="dialogue-holding">{{ holding }}</p>
+{% endif %}
+</div>
+<div id="dialogue-retry" data-replace>
+{% if retained_text is defined and (error or holding) %}
+  <form method="post" action="/wish/turn" data-partial-target="#dialogue-turn" data-partial-mode="append">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label for="retry-message">Your words</label>
+    <textarea id="retry-message" name="message" maxlength="5000">{{ retained_text }}</textarea>
+    <button type="submit">Try again</button>
+  </form>
+{% endif %}
+</div>
+{% if turn_count is defined %}
+<p id="turn-counter" data-replace>Turn {{ turn_count }} of {{ turn_budget }}</p>
+{% endif %}

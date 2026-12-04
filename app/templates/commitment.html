@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Your commitment - WISH TRAIL{% endblock %}
+{% block content %}
+    <h1>Your chosen path</h1>
+    {% if path %}
+    <section id="selected-path">
+      <h2>{{ path.title }}</h2>
+      <p>{{ path.description }}</p>
+    </section>
+    {% endif %}
+    <section id="milestone-review" aria-live="polite">
+      {{ review_html|safe }}
+    </section>
+{% endblock %}
