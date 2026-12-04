@@ -240,7 +240,7 @@ Thin glue layer. Handles partial page updates by posting forms via `fetch` and r
 | original_wish | TEXT | Write-once; never updated after first set |
 | current_wish | TEXT | May be revised; points to latest WishRevision |
 | active_path_id | UUID FK → Path nullable | Set on commitment |
-| discovery_turn_count | INTEGER | AI dialogue turns used; budget is 6 |
+| discovery_turn_count | INTEGER | AI dialogue turns used; budget is 3 |
 | created_at | TIMESTAMP | |
 | updated_at | TIMESTAMP | |
 
@@ -405,7 +405,7 @@ sequenceDiagram
     JS->>DB: INSERT Journey(status=WISH_DISCOVERY)
     R-->>B: Render WISH_DISCOVERY
 
-    loop Discovery Dialogue (up to 6 AI turns)
+    loop Discovery Dialogue (up to 3 AI turns)
         B->>R: POST /wish/turn (user_message)
         R->>JS: record_discovery_turn(journey_id, user_message)
         JS->>AI: wish_discovery_turn(conversation_history)

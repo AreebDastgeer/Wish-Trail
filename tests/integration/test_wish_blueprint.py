@@ -85,6 +85,37 @@ def test_turn_returns_dialogue_fragment(client, monkeypatch):
     assert _journey(client).discovery_turn_count == 1
 
 
+def test_turn_after_budget_returns_message_without_provider(client, monkeypatch):
+    _ai(monkeypatch)
+    client.get("/wish")
+    token = _csrf(client)
+    for _ in range(3):
+        assert client.post(
+            "/wish/turn", data={"message": "hello", "csrf_token": token}
+        ).status_code == 200
+    assert _journey(client).discovery_turn_count == 3
+
+    def boom(*a, **k):
+        raise AssertionError("provider must not be called")
+
+    monkeypatch.setattr(ai_service, "_call_provider", boom)
+    resp = client.post(
+        "/wish/turn", data={"message": "extra <b>words</b>", "csrf_token": token}
+    )
+    html = resp.get_data(as_text=True)
+    assert resp.status_code == 200
+    assert "shared enough" in html
+    assert 'id="dialogue-status"' in html and 'id="dialogue-form"' in html
+    assert "extra &lt;b&gt;words&lt;/b&gt;" in html
+    assert "<b>words</b>" not in html
+    assert "Turn 3 of 3" in html
+    assert _journey(client).discovery_turn_count == 3
+    # Page load once the budget is used hides the message form.
+    page = client.get("/wish").get_data(as_text=True)
+    assert 'action="/wish/turn"' not in page
+    assert 'action="/wish/confirm"' in page
+
+
 def test_turn_requires_csrf(client, monkeypatch):
     _ai(monkeypatch)
     client.get("/wish")

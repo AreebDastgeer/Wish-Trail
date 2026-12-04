@@ -52,6 +52,20 @@ class MilestoneCycleError(Exception):
         super().__init__(message)
 
 
+class DiscoveryBudgetReachedError(Exception):
+    """Raised when a journey has used all its wish-discovery turns. No AI call is made."""
+
+    def __init__(
+        self,
+        message=(
+            "You've shared enough for the spirits to see your wish clearly. "
+            "Review and confirm your wish below, or skip ahead."
+        ),
+    ):
+        super().__init__(message)
+        self.message = message
+
+
 class ProposalAlreadyAppliedError(Exception):
     """Raised when a coaching proposal was already applied. Maps to HTTP 409."""
 
@@ -218,7 +232,7 @@ class JourneyService:
             journey_id, session_id, AppState.ARCHIVED, ProgressLogType.JOURNEY_ARCHIVED
         )
 
-    DISCOVERY_TURN_BUDGET = 6
+    DISCOVERY_TURN_BUDGET = 3
     SUFFICIENCY_THRESHOLD = 70
 
     @staticmethod
@@ -236,6 +250,9 @@ class JourneyService:
         from app.validators import InputValidator
 
         journey = JourneyService._get_owned(journey_id, session_id)
+        # Server-side budget guard: no AI or quota work once the budget is used.
+        if journey.discovery_turn_count >= JourneyService.DISCOVERY_TURN_BUDGET:
+            raise DiscoveryBudgetReachedError()
         message = InputValidator.validate_wish_text(user_message)
 
         log = json.loads(journey.discovery_log) if journey.discovery_log else []
@@ -244,7 +261,11 @@ class JourneyService:
 
         response = AIService.call(
             "wish_discovery",
-            {"conversation_history": log, "turn_count": turn_count},
+            {
+                "conversation_history": log,
+                "turn_count": turn_count,
+                "turn_budget": JourneyService.DISCOVERY_TURN_BUDGET,
+            },
             validate_wish_discovery_turn,
             journey.session_id,
         )
@@ -310,13 +331,13 @@ class JourneyService:
         """Generate a batch of PENDING paths for the journey's wish.
 
         Raises PathCapReachedError when PENDING + ACCEPTED paths already number
-        PATH_CAP. A batch whose titles are too similar (Jaccard > 0.7 on title
-        word sets, within the batch or against existing live paths) is discarded
-        without any DB write and an empty list is returned; the AI call still
-        counts against the AI quota. A batch that would overflow the cap is
-        truncated to the remaining room.
+        PATH_CAP. Items whose titles are too similar (Jaccard > 0.7 on title
+        word sets, to an earlier kept item or an existing live path) are dropped
+        individually; if none remain nothing is written and an empty list is
+        returned (the AI call still counts against the quota). A batch that
+        would overflow the cap is truncated to the remaining room.
         """
-        from app.ai_schemas import validate_path_generation
+        from app.ai_schemas import validate_path_generation_tolerant as validate_path_generation
         from app.models.path import Path, PathStatus
         from app.services.ai_service import AIService
         from app.validators import ValidationError
@@ -355,12 +376,20 @@ class JourneyService:
         if journey.current_wish != wish_text:
             raise JourneyNotFoundError()
 
-        items = response["paths"]
-        word_sets = [_title_words(i["title"]) for i in items]
-        for n, ws in enumerate(word_sets):
-            others = word_sets[:n] + existing_titles
-            if any(_jaccard(ws, o) > PATH_SIMILARITY_LIMIT for o in others):
-                return []
+        # Drop only the items too similar to a live path or an already-kept item.
+        items = []
+        kept_sets = []
+        for item in response["paths"]:
+            ws = _title_words(item["title"])
+            if any(
+                _jaccard(ws, o) > PATH_SIMILARITY_LIMIT
+                for o in kept_sets + existing_titles
+            ):
+                continue
+            items.append(item)
+            kept_sets.append(ws)
+        if not items:
+            return []
 
         batch = (
             db.session.execute(
@@ -440,7 +469,7 @@ class JourneyService:
     @staticmethod
     def _add_single_path(journey_id, session_id, context):
         """Shared flow: cap check, one AI call for a single path, insert PENDING."""
-        from app.ai_schemas import validate_single_path
+        from app.ai_schemas import validate_single_path_tolerant as validate_single_path
         from app.models.path import Path, PathStatus
         from app.services.ai_service import AIService
 

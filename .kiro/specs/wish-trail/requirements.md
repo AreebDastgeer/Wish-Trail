@@ -64,7 +64,7 @@ Out of scope: professional life coaches, therapists, or users in crisis; team or
 1. THE Application SHALL provide a free-text input for the user to describe their ambition with no character minimum or format requirements.
 2. WHEN the user submits their initial wish text, THE AI SHALL generate adaptive follow-up questions based on gaps in wish context across the dimensions of goal, motivation, situation, constraints, and resources.
 3. THE AI SHALL NOT repeat information the user has already provided.
-4. THE Application SHALL enforce a default budget of six AI follow-up turns; THE AI SHALL assess sufficiency and MAY stop earlier; the user MAY end discovery at any point.
+4. THE Application SHALL enforce a default budget of three AI follow-up turns; THE AI SHALL assess sufficiency and MAY stop earlier; the user MAY end discovery at any point.
 5. IF the user proceeds with incomplete context, THEN THE Application SHALL clearly communicate which aspects are less understood and the effect on path quality.
 6. WHEN the user ends WISH_DISCOVERY, THE Application SHALL produce a structured Wish_Summary covering goal, motivation, constraints, and resources; the user SHALL be able to review and correct the Wish_Summary before proceeding.
 7. THE Application SHALL preserve the Original_Wish verbatim at first entry and SHALL never overwrite it.

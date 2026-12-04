@@ -120,25 +120,55 @@ class AIService:
             if attempt > 0:
                 QuotaGuard.record_attempt(session_id)
             delay = None
+            n = attempt + 1
+            text = None
             try:
                 text = _call_provider(prompt, model, api_key, REQUEST_TIMEOUT_SECONDS)
                 data = json.loads(text)
                 if schema_validator is not None:
-                    schema_validator(data)
+                    result = schema_validator(data)
+                    if result is not None:
+                        data = result
                 return data
             except ProviderError as exc:
+                current_app.logger.warning(
+                    "AI call failed: prompt=%s attempt=%d provider error status=%s: %s",
+                    prompt_name, n, exc.status, _scrub(exc, api_key),
+                )
                 if exc.status in (400, 403) or (
                     exc.status is not None and exc.status not in RETRYABLE_STATUSES
                     and exc.status < 500 and exc.status != 408
                 ):
                     break
                 delay = exc.retry_after if exc.status == 429 else None
-            except (ValueError, TypeError):
+            except (ValueError, TypeError) as exc:
                 # JSON parse failure or schema violation: retryable.
-                pass
+                if isinstance(exc, json.JSONDecodeError):
+                    current_app.logger.warning(
+                        "AI call failed: prompt=%s attempt=%d JSON parse error %s, response length=%d",
+                        prompt_name, n, type(exc).__name__, len(text or ""),
+                    )
+                elif type(exc).__name__ == "AIResponseInvalidError":
+                    # Validator messages hold only field paths and limits.
+                    current_app.logger.warning(
+                        "AI call failed: prompt=%s attempt=%d schema validation failed: %s",
+                        prompt_name, n, _scrub(exc, api_key),
+                    )
+                else:
+                    current_app.logger.warning(
+                        "AI call failed: prompt=%s attempt=%d unexpected %s, response length=%d",
+                        prompt_name, n, type(exc).__name__, len(text or ""),
+                    )
             except Exception as exc:
                 if type(exc).__name__ != "AIResponseInvalidError":
                     raise
+                current_app.logger.warning(
+                    "AI call failed: prompt=%s attempt=%d schema validation failed: %s",
+                    prompt_name, n, _scrub(exc, api_key),
+                )
             if attempt < MAX_ATTEMPTS - 1:
                 time.sleep(delay if delay is not None else BACKOFF_SECONDS[attempt])
+        current_app.logger.warning(
+            "AI call gave up: AIUnavailableError raised for prompt=%s", prompt_name
+        )
         raise AIUnavailableError()

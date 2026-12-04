@@ -113,6 +113,16 @@ def _turn(client, msg="I want to paint"):
     return _post(client, "/wish/turn", message=msg)
 
 
+def _reset_discovery_budget(client):
+    """Let a rate-limit test send many wish turns despite the 3-turn budget."""
+    db.session.expire_all()
+    journey = db.session.execute(
+        db.select(Journey).where(Journey.session_id == client.sid)
+    ).scalar_one()
+    journey.discovery_turn_count = 0
+    db.session.commit()
+
+
 def _rows(session_id=None):
     db.session.expire_all()
     q = db.select(AICallLog)
@@ -136,22 +146,23 @@ def _assert_quota_page(resp):
 
 
 def test_session_cap_blocks_fourth_wish_turn(make_client, provider):
-    _, new_client = make_client(session_max=3)
+    # Cap of 2 keeps the blocked turn inside the 3-turn discovery budget.
+    _, new_client = make_client(session_max=2)
     provider.behaviour = _wish_reply
     c = new_client()
     c.get("/wish")
-    for _ in range(3):
+    for _ in range(2):
         resp = _turn(c)
         assert resp.status_code == 200
         assert "Tell me more?" in resp.get_data(as_text=True)
-    assert len(provider.calls) == 3
+    assert len(provider.calls) == 2
 
     resp = _turn(c, "my precious words")
     html = _assert_quota_page(resp)
     assert "my precious words" in html  # text is kept for the user
     assert "<html" not in html  # fragment, not an error page
-    assert len(provider.calls) == 3  # provider not hit
-    assert len(_rows(c.sid)) == 3  # blocked call is not recorded
+    assert len(provider.calls) == 2  # provider not hit
+    assert len(_rows(c.sid)) == 2  # blocked call is not recorded
 
 
 def test_session_cap_is_per_session(make_client, provider):
@@ -206,6 +217,7 @@ def test_quota_response_is_not_the_rate_limit_response(make_client, provider):
     for _ in range(10):
         r = c.post("/wish/turn", data={"message": "hi", "csrf_token": token})
         assert r.status_code == 200
+        _reset_discovery_budget(c)  # keep each request within the 3-turn budget
     limited = c.post("/wish/turn", data={"message": "hi", "csrf_token": token})
     assert limited.status_code == 429
     assert "Retry-After" in limited.headers
@@ -234,6 +246,7 @@ def test_limiter_429_does_not_consume_quota(make_client, provider):
     token = _csrf(c)
     for _ in range(12):
         c.post("/wish/turn", data={"message": "hi", "csrf_token": token})
+        _reset_discovery_budget(c)
     assert len(_rows(c.sid)) == 10
 
 

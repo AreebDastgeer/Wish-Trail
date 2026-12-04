@@ -51,6 +51,17 @@ def create_app(config=None):
             flask_app.wsgi_app, x_for=1, x_proto=1, x_host=1
         )
 
+    if isinstance(resolved, ProductionConfig):
+        # Under gunicorn, route app logs through gunicorn's error logger so they
+        # reach Render's log stream (stderr) regardless of Flask's default handler.
+        import logging
+
+        gunicorn_logger = logging.getLogger("gunicorn.error")
+        if gunicorn_logger.handlers:
+            flask_app.logger.handlers = gunicorn_logger.handlers
+            flask_app.logger.setLevel(gunicorn_logger.level or logging.INFO)
+            flask_app.logger.propagate = False
+
     db.init_app(flask_app)
     migrate.init_app(flask_app, db)
     limiter.init_app(flask_app)

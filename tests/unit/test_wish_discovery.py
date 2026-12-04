@@ -6,10 +6,15 @@ import pytest
 from app import create_app
 from app.config import DevelopmentConfig
 from app.extensions import db
+from app.models import AICallLog
 from app.models.journey import Journey
 from app.services import ai_service
 from app.services.ai_service import AIUnavailableError, ProviderError
-from app.services.journey_service import JourneyNotFoundError, JourneyService
+from app.services.journey_service import (
+    DiscoveryBudgetReachedError,
+    JourneyNotFoundError,
+    JourneyService,
+)
 from app.services.session_service import SessionService
 from app.validators import ValidationError
 
@@ -44,23 +49,39 @@ def _log(jid):
 def test_log_grows_by_two_per_turn(ctx):
     sid, jid = ctx
     with patch.object(ai_service, "_call_provider", return_value=_reply()):
-        for n in (1, 2, 3):
+        for n in (1, 2):
             out = JourneyService.record_discovery_turn(jid, sid, f"msg {n}")
             log, count = _log(jid)
             assert len(log) == 2 * n and count == n
     assert out["ready_to_proceed"] is False
-    assert log[-2] == {"role": "user", "content": "msg 3"}
+    assert log[-2] == {"role": "user", "content": "msg 2"}
     assert log[-1]["role"] == "ai"
 
 
-def test_ready_after_six_turns_regardless_of_score(ctx):
+def test_ready_after_three_turns_regardless_of_score(ctx):
     sid, jid = ctx
+    assert JourneyService.DISCOVERY_TURN_BUDGET == 3
     with patch.object(ai_service, "_call_provider", return_value=_reply(score=0)):
         results = [
             JourneyService.record_discovery_turn(jid, sid, f"m{n}")["ready_to_proceed"]
-            for n in range(6)
+            for n in range(3)
         ]
-    assert results == [False] * 5 + [True]
+    assert results == [False] * 2 + [True]
+
+
+def test_fourth_turn_raises_without_provider_or_quota_row(ctx):
+    sid, jid = ctx
+    with patch.object(ai_service, "_call_provider", return_value=_reply()):
+        for n in range(3):
+            JourneyService.record_discovery_turn(jid, sid, f"m{n}")
+    before = _log(jid)
+    rows = db.session.query(AICallLog).count()
+    with patch.object(ai_service, "_call_provider") as p:
+        with pytest.raises(DiscoveryBudgetReachedError):
+            JourneyService.record_discovery_turn(jid, sid, "one more")
+    p.assert_not_called()
+    assert _log(jid) == before
+    assert db.session.query(AICallLog).count() == rows == 3
 
 
 def test_high_sufficiency_sets_ready_even_if_model_says_false(ctx):

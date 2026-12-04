@@ -123,3 +123,32 @@ def test_does_not_write_app_tables(sid):
 def test_invalid_prompt_name_rejected():
     with pytest.raises(ValueError):
         ai_service.render_prompt("../x", {})
+
+
+def test_failures_are_logged_without_pii(sid, caplog):
+    import logging
+
+    from app.ai_schemas import validate_wish_discovery_turn
+
+    secret = "my-very-private-wish-text"
+    key = "SECRET-API-KEY-123"
+    ai_service.current_app.config["GEMINI_API_KEY"] = key
+    bad = json.dumps({"ai_response": secret, "sufficiency_score": "x", "ready_to_proceed": 1})
+    ctx = {"conversation_history": [{"role": "user", "content": secret}], "turn_count": 1}
+    with patch.object(ai_service, "_call_provider", return_value=bad), \
+            patch.object(ai_service.time, "sleep"), \
+            caplog.at_level(logging.WARNING):
+        with pytest.raises(AIUnavailableError):
+            AIService.call("wish_discovery", ctx, validate_wish_discovery_turn, sid)
+    text = caplog.text
+    assert text.count("schema validation failed") == 3
+    assert "attempt=3" in text and "AIUnavailableError raised" in text
+    assert "sufficiency_score must be an integer" in text
+    prompt = ai_service.render_prompt("wish_discovery", ctx)
+    assert secret not in text and key not in text and prompt not in text
+    assert str(sid) not in text
+
+
+def test_validator_return_value_is_used(sid):
+    with patch.object(ai_service, "_call_provider", return_value=OK):
+        assert _call(sid, lambda d: {"replaced": True}) == {"replaced": True}

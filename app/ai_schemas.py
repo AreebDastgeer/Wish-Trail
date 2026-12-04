@@ -85,6 +85,53 @@ def validate_single_path(data):
     return data
 
 
+def _trim_title(title):
+    """Strip and cut a title to MAX_PATH_TITLE_WORDS words."""
+    return " ".join(title.split()[:MAX_PATH_TITLE_WORDS])
+
+
+def normalize_path_generation(data):
+    """Repair cosmetic drift in place; unusable shapes are left for the validator."""
+    if not isinstance(data, dict) or not isinstance(data.get("paths"), list):
+        return data
+    del data["paths"][3:]
+    for item in data["paths"]:
+        if not isinstance(item, dict):
+            continue
+        if isinstance(item.get("title"), str):
+            item["title"] = _trim_title(item["title"])
+        if isinstance(item.get("description"), str):
+            item["description"] = item["description"].strip()
+        why = item.get("why_distinct")
+        item["why_distinct"] = why.strip() if isinstance(why, str) else ""
+    return data
+
+
+def normalize_single_path(data):
+    if not isinstance(data, dict):
+        return data
+    if isinstance(data.get("title"), str):
+        data["title"] = _trim_title(data["title"])
+    if isinstance(data.get("description"), str):
+        data["description"] = data["description"].strip()
+    return data
+
+
+def validate_path_generation_tolerant(data):
+    """Normalise cosmetic drift, then apply the strict path_generation checks."""
+    normalize_path_generation(data)
+    validate_path_generation(data)
+    for i, item in enumerate(data["paths"]):
+        if not item["title"] or not item["description"]:
+            _fail(f"paths[{i}] title and description must not be empty")
+    return data
+
+
+def validate_single_path_tolerant(data):
+    normalize_single_path(data)
+    return validate_single_path(data)
+
+
 def validate_milestone_generation(data):
     _require_dict(data)
     milestones = _require_list(data, "milestones", "response")

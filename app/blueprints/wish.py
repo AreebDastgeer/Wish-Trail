@@ -18,6 +18,7 @@ from app.models.session import UserSession
 from app.services.ai_quota import QuotaExhaustedError
 from app.services.ai_service import AIUnavailableError
 from app.services.journey_service import (
+    DiscoveryBudgetReachedError,
     JourneyNotFoundError,
     JourneyService,
     WishAlreadyConfirmedError,
@@ -100,6 +101,15 @@ def wish_turn():
         return render_template(
             "partials/_dialogue_turn.html", error=exc.message, retained_text=message
         ), 400
+    except DiscoveryBudgetReachedError as exc:
+        return render_template(
+            "partials/_dialogue_turn.html",
+            budget_reached=True,
+            budget_message=exc.message,
+            kept_text=message,
+            turn_count=journey.discovery_turn_count,
+            turn_budget=JourneyService.DISCOVERY_TURN_BUDGET,
+        )
     except QuotaExhaustedError as exc:
         return render_template(
             "partials/_dialogue_turn.html", holding=exc.message, retained_text=message
@@ -123,6 +133,9 @@ def wish_turn():
         ai_response=turn["ai_response"],
         sufficiency_score=turn["sufficiency_score"],
         ready_to_proceed=turn["ready_to_proceed"],
+        budget_reached=(
+            journey.discovery_turn_count >= JourneyService.DISCOVERY_TURN_BUDGET
+        ),
         turn_count=journey.discovery_turn_count,
         turn_budget=JourneyService.DISCOVERY_TURN_BUDGET,
     )

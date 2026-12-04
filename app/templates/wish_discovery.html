@@ -13,12 +13,18 @@
     <div id="dialogue-retry" data-replace></div>
     <p id="turn-counter" data-replace>Turn {{ turn_count }} of {{ turn_budget }}</p>
 
-    <form method="post" action="/wish/turn" data-partial-target="#dialogue-turn" data-partial-mode="append" data-reset>
-      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-      <label for="message">Describe your wish</label>
-      <textarea id="message" name="message" maxlength="5000" required></textarea>
-      <button type="submit">Continue</button>
-    </form>
+    <div id="dialogue-form" data-replace>
+    {% if turn_count >= turn_budget %}
+      <p role="status">That is enough talking. Review your wish summary below and confirm it, or choose "I'm ready".</p>
+    {% else %}
+      <form method="post" action="/wish/turn" data-partial-target="#dialogue-turn" data-partial-mode="append" data-reset>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <label for="message">Describe your wish</label>
+        <textarea id="message" name="message" maxlength="5000" required></textarea>
+        <button type="submit">Continue</button>
+      </form>
+    {% endif %}
+    </div>
 
     <form method="post" action="/wish/confirm">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">

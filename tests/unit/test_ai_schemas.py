@@ -96,3 +96,33 @@ def test_journey_coaching():
         validate_journey_coaching(
             {"response_text": "t", "proposed_changes": [{"type": "REVISE_WISH", "data": []}]}
         )
+
+
+def test_tolerant_path_generation_normalises():
+    from app.ai_schemas import validate_path_generation_tolerant, validate_single_path_tolerant
+
+    five = {"paths": [_path(i) for i in range(5)]}
+    assert len(validate_path_generation_tolerant(five)["paths"]) == 3
+
+    twelve = " ".join(f"w{i}" for i in range(12))
+    data = {"paths": [dict(_path(0), title=f"  {twelve} "), _path(1)]}
+    validate_path_generation_tolerant(data)
+    assert data["paths"][0]["title"] == " ".join(f"w{i}" for i in range(8))
+
+    missing = {"paths": [{"title": "a", "description": "d"}, dict(_path(1), why_distinct=5)]}
+    validate_path_generation_tolerant(missing)
+    assert [p["why_distinct"] for p in missing["paths"]] == ["", ""]
+
+    for bad in (
+        {"paths": [_path(0)]},
+        {"paths": [_path(0), dict(_path(1), title="  ")]},
+        {"paths": [_path(0), dict(_path(1), description="")]},
+        {"paths": "x"},
+        [],
+    ):
+        with pytest.raises(AIResponseInvalidError):
+            validate_path_generation_tolerant(bad)
+
+    single = {"title": twelve, "description": " d "}
+    validate_single_path_tolerant(single)
+    assert len(single["title"].split()) == 8 and single["description"] == "d"

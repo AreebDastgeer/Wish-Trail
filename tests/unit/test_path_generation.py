@@ -81,12 +81,41 @@ def test_cap_enforced_at_six(ctx):
     p.assert_not_called()
 
 
-def test_similar_batch_discarded_without_write(ctx):
+def test_similar_item_dropped_distinct_kept(ctx):
     sid, jid = ctx
-    similar = _reply("Learn piano with a good teacher", "Learn piano with a good tutor")
-    with patch.object(ai_service, "_call_provider", return_value=similar):
+    mixed = _reply(
+        "Learn piano with a good teacher",
+        "Learn piano with a good tutor",
+        "Busk in the street daily",
+    )
+    with patch.object(ai_service, "_call_provider", return_value=mixed):
+        out = JourneyService.generate_paths(jid, sid)
+    assert [p.title for p in out] == [
+        "Learn piano with a good teacher",
+        "Busk in the street daily",
+    ]
+    assert len(_paths(jid)) == 2
+
+
+def test_all_similar_to_live_paths_returns_empty(ctx):
+    sid, jid = ctx
+    first = _reply("Learn piano with a good teacher", "Busk in the street daily")
+    again = _reply("Learn piano with a good tutor", "Busk in the street daily today")
+    with patch.object(ai_service, "_call_provider", side_effect=[first, again]):
+        JourneyService.generate_paths(jid, sid)
         assert JourneyService.generate_paths(jid, sid) == []
-    assert _paths(jid) == []
+    assert len(_paths(jid)) == 2
+
+
+def test_tolerant_parsing_trims_and_truncates(ctx):
+    sid, jid = ctx
+    long_title = " ".join(f"w{i}" for i in range(12))
+    raw = json.dumps({"paths": [
+        {"title": f"{long_title} {n}x", "description": "d"} for n in range(5)
+    ]})
+    with patch.object(ai_service, "_call_provider", return_value=raw):
+        out = JourneyService.generate_paths(jid, sid)
+    assert all(len(p.title.split()) == 8 for p in out)
 
 
 def test_only_pending_or_accepted_count_toward_cap(ctx):

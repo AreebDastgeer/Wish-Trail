@@ -28,13 +28,43 @@
   function replaceContent(target, nodes) {
     if (typeof target.replaceChildren === "function") {
       target.replaceChildren.apply(target, nodes);
-      return;
+    } else {
+      while (target.firstChild) {
+        target.removeChild(target.firstChild);
+      }
+      for (var i = 0; i < nodes.length; i++) {
+        target.appendChild(nodes[i]);
+      }
     }
-    while (target.firstChild) {
-      target.removeChild(target.firstChild);
-    }
+    return nodes;
+  }
+
+  // Bring the first inserted/replaced element that has content into view and
+  // move focus to it so screen-reader users hear the result.
+  function revealResult(nodes) {
+    var el = null;
     for (var i = 0; i < nodes.length; i++) {
-      target.appendChild(nodes[i]);
+      var n = nodes[i];
+      if (n.nodeType === 1 && n.isConnected && n.textContent.trim() !== "") {
+        el = n;
+        break;
+      }
+    }
+    if (!el) return;
+    if (!el.hasAttribute("tabindex")) el.setAttribute("tabindex", "-1");
+    var reduced = window.matchMedia &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    try {
+      el.focus({ preventScroll: true });
+    } catch (e) {
+      el.focus();
+    }
+    if (typeof el.scrollIntoView === "function") {
+      try {
+        el.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "nearest" });
+      } catch (e) {
+        el.scrollIntoView();
+      }
     }
   }
 
@@ -44,6 +74,7 @@
   // same id (wherever it lives), so messages and counters never go stale. Other
   // elements whose id already exists in the target are skipped to avoid duplicates.
   function appendContent(target, nodes) {
+    var inserted = [];
     for (var i = 0; i < nodes.length; i++) {
       var node = nodes[i];
       if (node.nodeType === 3 && node.textContent.trim() === "") continue;
@@ -52,6 +83,7 @@
         if (node.hasAttribute("data-replace")) {
           if (existing && existing.parentNode) {
             existing.parentNode.replaceChild(node, existing);
+            inserted.push(node);
             continue;
           }
         } else if (existing) {
@@ -59,7 +91,9 @@
         }
       }
       target.appendChild(node);
+      inserted.push(node);
     }
+    return inserted;
   }
 
   function setButtonFallback(button) {
@@ -112,6 +146,12 @@
     }
     var headers = { "X-CSRFToken": csrfToken(), "X-Requested-With": "fetch" };
 
+    // Disable the submit button while in flight (prevents double submits).
+    // Disabled after FormData is built, so the submitter's value was captured.
+    function setBusy(busy) {
+      if (button) button.disabled = busy;
+    }
+    setBusy(true);
     startOverlay(button);
 
     fetch(form.getAttribute("action") || window.location.href, {
@@ -141,18 +181,22 @@
         if (text === null) return;
         var doc = new DOMParser().parseFromString(text, "text/html");
         var nodes = Array.prototype.slice.call(doc.body.childNodes);
+        var inserted;
         if (form.getAttribute("data-partial-mode") === "append") {
-          appendContent(target, nodes);
+          inserted = appendContent(target, nodes);
         } else {
-          replaceContent(target, nodes);
+          inserted = replaceContent(target, nodes);
         }
         if (form.isConnected && form.hasAttribute("data-reset") ) form.reset();
         stopOverlay();
         clearButtonFallback(button, originalText);
+        setBusy(false);
+        revealResult(inserted);
       })
       .catch(function () {
         stopOverlay();
         clearButtonFallback(button, originalText);
+        setBusy(false);
         showError(ERROR_TEXT);
       });
   }

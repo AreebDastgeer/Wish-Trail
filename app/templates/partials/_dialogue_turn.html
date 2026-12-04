@@ -10,6 +10,9 @@
 </div>
 {% endif %}
 <div id="dialogue-status" data-replace>
+{% if budget_message %}
+  <p role="status" class="dialogue-budget">{{ budget_message }}</p>
+{% endif %}
 {% if error %}
   <p role="alert" class="dialogue-error">{{ error }}</p>
 {% endif %}
@@ -27,6 +30,17 @@
   </form>
 {% endif %}
 </div>
+{% if kept_text %}
+<div id="dialogue-kept" data-replace>
+  <p>Your words are kept here, in case you want to add them to your summary:</p>
+  <p class="dialogue-user">{{ kept_text }}</p>
+</div>
+{% endif %}
+{% if budget_reached %}
+<div id="dialogue-form" data-replace>
+  <p role="status">That is enough talking. Review your wish summary below and confirm it, or choose "I'm ready".</p>
+</div>
+{% endif %}
 {% if turn_count is defined %}
 <p id="turn-counter" data-replace>Turn {{ turn_count }} of {{ turn_budget }}</p>
 {% endif %}
